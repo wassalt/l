@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WLift - Weightlifting Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js">
+    </script>
+
+    <style>
+        :root {
+            --bg: #06060d;
+            --surface: #111122;
+            --surface2: #1a1a30;
+            --surface3: #222240;
+            --text: #e0e0f0;
+            --text2: #a0a0c0;
+            --text3: #707098;
+            --accent: #00d4ff;
+            --accent2: #b44dff;
+            --accent3: #ff3d7f;
+            --success: #00ff88;
+            --warning: #ffaa00;
+            --danger: #ff3355;
+            --glow-cyan: 0 0 20px #00d4ff40, 0 0 60px #00d4ff20;
+            --glow-purple: 0 0 20px #b44dff40, 0 0 60px #b44dff20;
+            --glow-pink: 0 0 20px #ff3d7f40, 0 0 60px #ff3d7f20;
+            --radius: 16px;
+            --radius-sm: 10px;
+            --radius-xs: 6px;
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Particle Canvas */
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Container */
+        .app-container {
+            position: relative;
+            z-index: 1;
+            max-width: 520px;
+            margin: 0 auto;
+            padding: 12px 14px 100px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 6px 4px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #06060df0;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid #ffffff08;
+            margin: -12px -14px 0;
+            padding: 14px 16px 10px;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.7rem;
+            font-weight: 900;
+            letter-spacing: -1px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: logoShimmer 3s ease-in-out infinite;
+            position: relative;
+        }
+        .logo-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            animation: logoPulse 2s ease-in-out infinite;
+            box-shadow: var(--glow-cyan);
+            flex-shrink: 0;
+        }
+        @keyframes logoShimmer {
+            0%,
+            100% {
+                filter: brightness(1);
+            }
+            50% {
+                filter: brightness(1.4);
+            }
+        }
+        @keyframes logoPulse {
+            0%,
+            100% {
+                transform: scale(1);
+                box-shadow: var(--glow-cyan);
+            }
+            50% {
+                transform: scale(1.08);
+                box-shadow: var(--glow-purple);
+            }
+        }
+        .streak-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface2);
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            animation: streakGlow 2s ease-in-out infinite;
+            border: 1px solid #ffffff10;
+        }
+        .streak-badge .fire {
+            font-size: 1.2rem;
+            animation: fireBounce 0.6s ease-in-out infinite alternate;
+        }
+        @keyframes fireBounce {
+            0% {
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                transform: translateY(-4px) scale(1.2);
+            }
+        }
+        @keyframes streakGlow {
+            0%,
+            100% {
+                box-shadow: 0 0 10px #ffaa0020;
+            }
+            50% {
+                box-shadow: 0 0 25px #ffaa0050;
+            }
+        }
+
+        /* TAB NAVIGATION */
+        .tab-nav {
+            display: flex;
+            gap: 4px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 4px;
+            position: sticky;
+            top: 70px;
+            z-index: 9;
+            border: 1px solid #ffffff08;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        .tab-nav::-webkit-scrollbar {
+            display: none;
+        }
+        .tab-btn {
+            flex: 1 0 auto;
+            min-width: fit-content;
+            padding: 11px 16px;
+            border: none;
+            background: transparent;
+            color: var(--text2);
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: var(--transition);
+            white-space: nowrap;
+            position: relative;
+            font-family: var(--font);
+        }
+        .tab-btn.active {
+            background: var(--surface3);
+            color: #fff;
+            box-shadow: 0 4px 15px #00000030;
+            animation: tabActivate 0.4s ease-out;
+        }
+        @keyframes tabActivate {
+            0% {
+                transform: scale(0.92);
+                opacity: 0.6;
+            }
+            60% {
+                transform: scale(1.03);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        .tab-btn::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%) scaleX(0);
+            width: 20px;
+            height: 2px;
+            background: var(--accent);
+            border-radius: 1px;
+            transition: transform 0.3s ease;
+        }
+        .tab-btn.active::after {
+            transform: translateX(-50%) scaleX(1);
+        }
+
+        /* PANELS */
+        .panel {
+            display: none;
+            flex-direction: column;
+            gap: 14px;
+            animation: panelIn 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+        }
+        .panel.active {
+            display: flex;
+        }
+        @keyframes panelIn {
+            0% {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* CARDS */
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 18px;
+            border: 1px solid #ffffff06;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 30px #00000030;
+            animation: cardAppear 0.5s ease-out forwards;
+        }
+        @keyframes cardAppear {
+            0% {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, #ffffff03, transparent);
+            transition: left 0.7s ease;
+        }
+        .card:hover::before {
+            left: 100%;
+        }
+        .card-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text3);
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        /* FORM ELEMENTS */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .form-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text2);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        select,
+        input,
+        textarea {
+            background: var(--surface2);
+            border: 1px solid #ffffff10;
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            color: #fff;
+            font-size: 1rem;
+            font-family: var(--font);
+            transition: var(--transition);
+            outline: none;
+            width: 100%;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%23707098'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 36px;
+            cursor: pointer;
+        }
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px #00d4ff15, var(--glow-cyan);
+            transform: translateY(-1px);
+        }
+        textarea {
+            resize: vertical;
+            min-height: 70px;
+            max-height: 150px;
+        }
+        input[type="number"] {
+            font-size: 1.3rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+        input[type="number"]::-webkit-inner-spin-button {
+            opacity: 1;
+            height: 30px;
+        }
+
+        /* TOGGLE BUTTONS */
+        .toggle-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .toggle-btn {
+            flex: 1;
+            min-width: 100px;
+            padding: 11px 14px;
+            border-radius: 25px;
+            border: 2px solid #ffffff15;
+            background: var(--surface2);
+            color: var(--text2);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: var(--transition);
+            text-align: center;
+            font-family: var(--font);
+            position: relative;
+            overflow: hidden;
+        }
+        .toggle-btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 25px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .toggle-btn.form-on {
+            background: #1a3a2a;
+            border-color: var(--success);
+            color: var(--success);
+            box-shadow: 0 0 20px #00ff8830;
+            animation: toggleOn 0.4s ease-out;
+        }
+        .toggle-btn.hurt-on {
+            background: #3a1a1a;
+            border-color: var(--danger);
+            color: var(--danger);
+            box-shadow: 0 0 20px #ff335530;
+            animation: toggleOn 0.4s ease-out;
+        }
+        @keyframes toggleOn {
+            0% {
+                transform: scale(0.9);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+        .toggle-btn .toggle-icon {
+            display: inline-block;
+            transition: transform 0.3s;
+        }
+        .toggle-btn.form-on .toggle-icon {
+            animation: iconPop 0.5s ease-out;
+        }
+        .toggle-btn.hurt-on .toggle-icon {
+            animation: iconShake 0.5s ease-out;
+        }
+        @keyframes iconPop {
+            0% {
+                transform: scale(0);
+            }
+            70% {
+                transform: scale(1.4);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+        @keyframes iconShake {
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+            25% {
+                transform: translateX(-6px);
+            }
+            50% {
+                transform: translateX(6px);
+            }
+            75% {
+                transform: translateX(-3px);
+            }
+        }
+
+        /* BUTTONS */
+        .btn {
+            padding: 13px 22px;
+            border-radius: 25px;
+            border: none;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: var(--font);
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 0.5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #0099cc);
+            color: #000;
+            box-shadow: var(--glow-cyan);
+            font-size: 1rem;
+            padding: 15px 28px;
+            border-radius: 30px;
+            animation: btnGlow 2s ease-in-out infinite;
+        }
+        @keyframes btnGlow {
+            0%,
+            100% {
+                box-shadow: var(--glow-cyan);
+            }
+            50% {
+                box-shadow: 0 0 35px #00d4ff60, 0 0 80px #00d4ff30;
+            }
+        }
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 40px #00d4ff70, 0 0 90px #00d4ff40;
+        }
+        .btn-danger {
+            background: transparent;
+            border: 2px solid var(--danger);
+            color: var(--danger);
+        }
+        .btn-danger:hover {
+            background: #ff335510;
+            box-shadow: 0 0 20px #ff335530;
+        }
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.8rem;
+            border-radius: 20px;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--accent);
+            color: var(--accent);
+            border-radius: 25px;
+        }
+        .btn-outline:hover {
+            background: #00d4ff10;
+            box-shadow: var(--glow-cyan);
+        }
+        .btn-ghost {
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid #ffffff10;
+        }
+
+        /* WORKOUT LIST */
+        .workout-item {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            padding: 14px;
+            background: var(--surface2);
+            border-radius: var(--radius-sm);
+            margin-bottom: 8px;
+            animation: slideIn 0.4s ease-out forwards;
+            border: 1px solid #ffffff05;
+            transition: var(--transition);
+        }
+        @keyframes slideIn {
+            0% {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        .workout-item:hover {
+            border-color: #ffffff15;
+            transform: translateX(3px);
+        }
+        .workout-date {
+            font-size: 0.7rem;
+            color: var(--text3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            min-width: 80px;
+        }
+        .workout-exercise {
+            font-weight: 700;
+            flex: 1;
+            min-width: 100px;
+        }
+        .workout-weight {
+            font-size: 1.3rem;
+            font-weight: 900;
+            color: var(--accent);
+            letter-spacing: 1px;
+        }
+        .workout-reps {
+            font-size: 0.85rem;
+            color: var(--text2);
+            background: var(--surface3);
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+        .workout-tags {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .tag {
+            font-size: 0.7rem;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        .tag-form {
+            background: #00ff8820;
+            color: var(--success);
+            border: 1px solid #00ff8840;
+        }
+        .tag-hurt {
+            background: #ff335520;
+            color: var(--danger);
+            border: 1px solid #ff335540;
+            animation: hurtPulse 1.5s ease-in-out infinite;
+        }
+        @keyframes hurtPulse {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+        .workout-notes {
+            font-size: 0.78rem;
+            color: var(--text3);
+            font-style: italic;
+            width: 100%;
+            margin-top: 4px;
+        }
+        .workout-delete {
+            background: none;
+            border: none;
+            color: var(--text3);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 50%;
+            transition: var(--transition);
+            font-size: 1.1rem;
+        }
+        .workout-delete:hover {
+            color: var(--danger);
+            background: #ff335510;
+        }
+
+        /* CHART CONTAINER */
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+            height: 280px;
+            margin: 8px 0;
+        }
+        .chart-wrapper canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+        .stats-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .stat-card {
+            flex: 1;
+            min-width: 70px;
+            background: var(--surface2);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #ffffff08;
+            transition: var(--transition);
+        }
+        .stat-card:hover {
+            border-color: var(--accent);
+            box-shadow: var(--glow-cyan);
+            transform: translateY(-2px);
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--accent), #fff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .stat-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text3);
+            margin-top: 2px;
+        }
+
+        /* CONFETTI */
+        .confetti-piece {
+            position: fixed;
+            z-index: 999;
+            pointer-events: none;
+            animation: confettiFall 1.5s ease-out forwards;
+        }
+        @keyframes confettiFall {
+            0% {
+                transform: translateY(-100px) rotate(0deg) scale(1);
+                opacity: 1;
+            }
+            80% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(105vh) rotate(720deg) scale(0.3);
+                opacity: 0;
+            }
+        }
+
+        /* MODAL */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: #000000aa;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s ease-out;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        .modal {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 24px;
+            max-width: 380px;
+            width: 90%;
+            border: 1px solid #ffffff10;
+            box-shadow: 0 20px 60px #00000060;
+            animation: modalPop 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
+        }
+        @keyframes modalPop {
+            0% {
+                transform: scale(0.85);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        .modal h3 {
+            margin-bottom: 12px;
+            font-size: 1.2rem;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        /* FILTER ROW */
+        .filter-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .filter-row select {
+            flex: 1;
+            min-width: 140px;
+        }
+
+        /* EMPTY STATE */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text3);
+        }
+        .empty-state .empty-icon {
+            font-size: 4rem;
+            display: block;
+            margin-bottom: 12px;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-15px);
+            }
+        }
+
+        /* RESPONSIVE */
+        @media (min-width: 600px) {
+            .app-container {
+                padding: 16px 20px 40px;
+                gap: 18px;
+            }
+            .chart-wrapper {
+                height: 350px;
+            }
+            .tab-nav {
+                top: 76px;
+            }
+            .header {
+                padding: 16px 20px 12px;
+                margin: -16px -20px 0;
+            }
+            .workout-item {
+                padding: 16px 18px;
+            }
+        }
+        @media (min-width: 900px) {
+            .app-container {
+                max-width: 620px;
+                padding: 20px 24px 40px;
+            }
+            .stats-row {
+                gap: 12px;
+            }
+            .stat-card {
+                padding: 16px;
+            }
+            .stat-value {
+                font-size: 1.8rem;
+            }
+        }
+
+        /* PRINT STYLES */
+        @media print {
+            body {
+                background: #fff !important;
+                color: #000 !important;
+            }
+            #particles-canvas,
+            .header,
+            .tab-nav,
+            .btn,
+            .toggle-group,
+            .workout-delete,
+            .modal-overlay,
+            #confetti-container {
+                display: none !important;
+            }
+            .app-container {
+                max-width: 100%;
+                padding: 0;
+            }
+            .card {
+                background: #fff;
+                border: 1px solid #ccc;
+                box-shadow: none;
+                break-inside: avoid;
+            }
+            .workout-item {
+                background: #f9f9f9;
+                border: 1px solid #ddd;
+            }
+            .workout-weight {
+                color: #000;
+            }
+            .stat-value {
+                -webkit-text-fill-color: #000;
+            }
+            .chart-wrapper {
+                height: 300px;
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ffffff15;
+            border-radius: 2px;
+        }
+
+        /* Ripple */
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: #ffffff30;
+            transform: scale(0);
+            animation: rippleEffect 0.7s ease-out;
+            pointer-events: none;
+        }
+        @keyframes rippleEffect {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        /* Pulse ring for save button */
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            inset: -6px;
+            border-radius: 35px;
+            border: 2px solid #00d4ff40;
+            animation: pulseRing 2s ease-out infinite;
+            pointer-events: none;
+        }
+        @keyframes pulseRing {
+            0% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+            100% {
+                transform: scale(1.15);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Particle Background -->
+    <canvas id="particles-canvas"></canvas>
+
+    <!-- Confetti Container -->
+    <div id="confetti-container"></div>
+
+    <!-- App -->
+    <div class="app-container" id="appContainer">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">🏋️</div>
+                W<span style="font-weight:300">Lift</span>
+            </div>
+            <div class="streak-badge" id="streakBadge" title="Current streak">
+                <span class="fire">🔥</span> <span id="streakCount">0</span> days
+            </div>
+        </header>
+
+        <!-- Tab Navigation -->
+        <nav class="tab-nav" id="tabNav">
+            <button class="tab-btn active" data-tab="log">📝 Log</button>
+            <button class="tab-btn" data-tab="history">📋 History</button>
+            <button class="tab-btn" data-tab="progress">📈 Progress</button>
+            <button class="tab-btn" data-tab="settings">⚙️ Settings</button>
+        </nav>
+
+        <!-- LOG PANEL -->
+        <div class="panel active" id="panel-log">
+            <div class="card">
+                <div class="card-title">🏋️ New Workout Entry</div>
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label class="form-label">Exercise</label>
+                    <select id="exerciseSelect">
+                        <option value="">-- Select exercise --</option>
+                    </select>
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <div class="form-group" style="flex:1;min-width:100px;">
+                        <label class="form-label">Weight (kg)</label>
+                        <input type="number" id="weightInput" placeholder="0" min="0" step="0.5" inputmode="decimal">
+                    </div>
+                    <div class="form-group" style="flex:1;min-width:100px;">
+                        <label class="form-label">Reps (1st set)</label>
+                        <input type="number" id="repsInput" placeholder="0" min="0" max="100" inputmode="numeric">
+                    </div>
+                </div>
+                <div style="margin-top:12px;">
+                    <label class="form-label" style="margin-bottom:6px;display:block;">Tags</label>
+                    <div class="toggle-group">
+                        <button class="toggle-btn" id="toggleForm" data-tag="form">
+                            <span class="toggle-icon">🎯</span> Focused on Form
+                        </button>
+                        <button class="toggle-btn" id="toggleHurt" data-tag="hurt">
+                            <span class="toggle-icon">⚠️</span> Hurt
+                        </button>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top:12px;">
+                    <label class="form-label">Notes</label>
+                    <textarea id="notesInput" placeholder="Optional notes..."></textarea>
+                </div>
+                <button class="btn btn-primary" id="saveWorkoutBtn" style="width:100%;margin-top:14px;">
+                    💾 Log Workout
+                </button>
+            </div>
+            <!-- Quick last workout preview -->
+            <div class="card" id="lastWorkoutCard" style="display:none;">
+                <div class="card-title">🕐 Last Logged</div>
+                <div id="lastWorkoutContent"></div>
+            </div>
+        </div>
+
+        <!-- HISTORY PANEL -->
+        <div class="panel" id="panel-history">
+            <div class="card">
+                <div class="card-title">🔍 Filter & View</div>
+                <div class="filter-row">
+                    <select id="historyFilter">
+                        <option value="all">📋 All Exercises</option>
+                    </select>
+                    <button class="btn btn-sm btn-outline" id="exportFilteredBtn">📥 Export View</button>
+                </div>
+            </div>
+            <div id="historyList">
+                <div class="empty-state">
+                    <span class="empty-icon">📭</span>
+                    <p>No workouts logged yet.</p>
+                    <p style="font-size:0.8rem;">Start lifting and log your first set!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PROGRESS PANEL -->
+        <div class="panel" id="panel-progress">
+            <div class="card">
+                <div class="card-title">📈 Progress Graph</div>
+                <div class="filter-row" style="margin-bottom:10px;">
+                    <select id="progressExerciseSelect">
+                        <option value="">-- Choose exercise --</option>
+                    </select>
+                </div>
+                <div class="chart-wrapper" id="chartContainer">
+                    <canvas id="progressChart"></canvas>
+                </div>
+                <div class="stats-row" id="statsRow" style="margin-top:12px;">
+                    <div class="stat-card"><div class="stat-value" id="statMax">-</div><div class="stat-label">Max Weight</div></div>
+                    <div class="stat-card"><div class="stat-value" id="statAvg">-</div><div class="stat-label">Avg Weight</div></div>
+                    <div class="stat-card"><div class="stat-value" id="statTotal">-</div><div class="stat-label">Total Logs</div></div>
+                    <div class="stat-card"><div class="stat-value" id="statTrend">-</div><div class="stat-label">Trend</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS PANEL -->
+        <div class="panel" id="panel-settings">
+            <div class="card">
+                <div class="card-title">➕ Add Custom Exercise</div>
+                <div style="display:flex;gap:8px;">
+                    <input type="text" id="newExerciseInput" placeholder="e.g., Romanian Deadlift" style="flex:1;">
+                    <button class="btn btn-primary btn-sm" id="addExerciseBtn">Add</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">📋 Current Exercises</div>
+                <div id="exerciseListChips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                <button class="btn btn-danger btn-sm" id="removeAllExercisesBtn" style="margin-top:12px;">
+                    🗑️ Remove All Exercises
+                </button>
+            </div>
+            <div class="card">
+                <div class="card-title">📦 Data Management</div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                    <button class="btn btn-outline btn-sm" id="exportJSONBtn">📄 Export JSON</button>
+                    <button class="btn btn-outline btn-sm" id="exportCSVBtn">📊 Export CSV</button>
+                    <button class="btn btn-outline btn-sm" id="exportPDFBtn">🖨️ Export PDF</button>
+                    <button class="btn btn-ghost btn-sm" id="importJSONBtn">📥 Import JSON</button>
+                </div>
+                <input type="file" id="importFileInput" accept=".json" style="display:none;">
+                <button class="btn btn-danger btn-sm" id="clearAllDataBtn" style="margin-top:8px;">
+                    ⚠️ Clear All Data
+                </button>
+            </div>
+            <div class="card">
+                <div class="card-title">📊 Quick Stats</div>
+                <div class="stats-row">
+                    <div class="stat-card"><div class="stat-value" id="statAllTime">0</div><div class="stat-label">Total Workouts</div></div>
+                    <div class="stat-card"><div class="stat-value" id="statExercises">0</div><div class="stat-label">Exercises</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden modal for confirmations -->
+    <div class="modal-overlay" id="modalOverlay" style="display:none;">
+        <div class="modal" id="modalContent"></div>
+    </div>
+
+    <script>
+        (function() {
+            // ──────────────────────────────────────
+            // DATA LAYER
+            // ──────────────────────────────────────
+            const STORAGE_KEY_EXERCISES = 'wlift_exercises';
+            const STORAGE_KEY_WORKOUTS = 'wlift_workouts';
+
+            function loadExercises() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY_EXERCISES);
+                    let arr = raw ? JSON.parse(raw) : [];
+                    if (!Array.isArray(arr)) arr = [];
+                    // Remove duplicates
+                    arr = [...new Set(arr.filter(e => typeof e === 'string' && e.trim()))];
+                    // Ensure defaults exist
+                    const defaults = ['Bench Press', 'Squat', 'Deadlift', 'Overhead Press',
+                        'Barbell Row'
+                    ];
+                    let merged = [...new Set([...defaults, ...arr])];
+                    return merged;
+                } catch (e) {
+                    return ['Bench Press', 'Squat', 'Deadlift', 'Overhead Press', 'Barbell Row'];
+                }
+            }
+
+            function saveExercises(arr) {
+                const cleaned = [...new Set(arr.filter(e => typeof e === 'string' && e.trim()))];
+                localStorage.setItem(STORAGE_KEY_EXERCISES, JSON.stringify(cleaned));
+            }
+
+            function loadWorkouts() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY_WORKOUTS);
+                    let arr = raw ? JSON.parse(raw) : [];
+                    if (!Array.isArray(arr)) arr = [];
+                    return arr.sort((a, b) => new Date(b.date) - new Date(a.date));
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function saveWorkouts(arr) {
+                localStorage.setItem(STORAGE_KEY_WORKOUTS, JSON.stringify(arr));
+            }
+
+            function generateId() {
+                return 'wl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+            }
+
+            // ──────────────────────────────────────
+            // STATE
+            // ──────────────────────────────────────
+            let exercises = loadExercises();
+            let workouts = loadWorkouts();
+            let currentTab = 'log';
+            let progressChart = null;
+
+            // ──────────────────────────────────────
+            // DOM REFS
+            // ──────────────────────────────────────
+            const $ = (sel) => document.querySelector(sel);
+            const $$ = (sel) => document.querySelectorAll(sel);
+
+            const exerciseSelect = $('#exerciseSelect');
+            const weightInput = $('#weightInput');
+            const repsInput = $('#repsInput');
+            const notesInput = $('#notesInput');
+            const toggleForm = $('#toggleForm');
+            const toggleHurt = $('#toggleHurt');
+            const saveWorkoutBtn = $('#saveWorkoutBtn');
+            const historyList = $('#historyList');
+            const historyFilter = $('#historyFilter');
+            const progressExerciseSelect = $('#progressExerciseSelect');
+            const chartContainer = $('#chartContainer');
+            const progressChartCanvas = $('#progressChart');
+            const statsRow = $('#statsRow');
+            const newExerciseInput = $('#newExerciseInput');
+            const addExerciseBtn = $('#addExerciseBtn');
+            const exerciseListChips = $('#exerciseListChips');
+            const removeAllExercisesBtn = $('#removeAllExercisesBtn');
+            const exportJSONBtn = $('#exportJSONBtn');
+            const exportCSVBtn = $('#exportCSVBtn');
+            const exportPDFBtn = $('#exportPDFBtn');
+            const importJSONBtn = $('#importJSONBtn');
+            const importFileInput = $('#importFileInput');
+            const clearAllDataBtn = $('#clearAllDataBtn');
+            const modalOverlay = $('#modalOverlay');
+            const modalContent = $('#modalContent');
+            const lastWorkoutCard = $('#lastWorkoutCard');
+            const lastWorkoutContent = $('#lastWorkoutContent');
+            const streakCount = $('#streakCount');
+            const statAllTime = $('#statAllTime');
+            const statExercises = $('#statExercises');
+            const exportFilteredBtn = $('#exportFilteredBtn');
+            const particlesCanvas = $('#particles-canvas');
+            const confettiContainer = $('#confetti-container');
+
+            let formTagOn = false;
+            let hurtTagOn = false;
+
+            // ──────────────────────────────────────
+            // PARTICLES BACKGROUND
+            // ──────────────────────────────────────
+            const particlesCtx = particlesCanvas.getContext('2d');
+            let particles = [];
+            const PARTICLE_COUNT = 60;
+
+            function resizeParticlesCanvas() {
+                particlesCanvas.width = window.innerWidth;
+                particlesCanvas.height = window.innerHeight;
+            }
+
+            function createParticles() {
+                particles = [];
+                for (let i = 0; i < PARTICLE_COUNT; i++) {
+                    particles.push({
+                        x: Math.random() * particlesCanvas.width,
+                        y: Math.random() * particlesCanvas.height,
+                        r: Math.random() * 1.8 + 0.4,
+                        vx: (Math.random() - 0.5) * 0.4,
+                        vy: (Math.random() - 0.5) * 0.4,
+                        opacity: Math.random() * 0.5 + 0.15,
+                        pulse: Math.random() * Math.PI * 2,
+                        pulseSpeed: Math.random() * 0.03 + 0.01,
+                    });
+                }
+            }
+
+            function animateParticles() {
+                particlesCtx.clearRect(0, 0, particlesCanvas.width, particlesCanvas.height);
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.pulse += p.pulseSpeed;
+                    if (p.x < -10) p.x = particlesCanvas.width + 10;
+                    if (p.x > particlesCanvas.width + 10) p.x = -10;
+                    if (p.y < -10) p.y = particlesCanvas.height + 10;
+                    if (p.y > particlesCanvas.height + 10) p.y = -10;
+                    const alpha = p.opacity + Math.sin(p.pulse) * 0.15;
+                    particlesCtx.beginPath();
+                    particlesCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    particlesCtx.fillStyle = `rgba(180,200,255,${Math.max(0.05, alpha)})`;
+                    particlesCtx.fill();
+                });
+                // Draw connections
+                for (let i = 0; i < particles.length; i++) {
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const dx = particles[i].x - particles[j].x;
+                        const dy = particles[i].y - particles[j].y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < 100) {
+                            particlesCtx.beginPath();
+                            particlesCtx.moveTo(particles[i].x, particles[i].y);
+                            particlesCtx.lineTo(particles[j].x, particles[j].y);
+                            particlesCtx.strokeStyle = `rgba(180,200,255,${0.04 * (1 - dist/100)})`;
+                            particlesCtx.lineWidth = 0.5;
+                            particlesCtx.stroke();
+                        }
+                    }
+                }
+                requestAnimationFrame(animateParticles);
+            }
+
+            resizeParticlesCanvas();
+            createParticles();
+            animateParticles();
+            window.addEventListener('resize', () => {
+                resizeParticlesCanvas();
+                createParticles();
+            });
+
+            // ──────────────────────────────────────
+            // CONFETTI
+            // ──────────────────────────────────────
+            function spawnConfetti(x, y, count = 60) {
+                const colors = ['#00d4ff', '#b44dff', '#ff3d7f', '#00ff88', '#ffaa00', '#ffffff',
+                '#ff6699'];
+                for (let i = 0; i < count; i++) {
+                    const el = document.createElement('div');
+                    el.className = 'confetti-piece';
+                    el.style.left = (x + (Math.random() - 0.5) * 200) + 'px';
+                    el.style.top = (y - 20) + 'px';
+                    el.style.width = (Math.random() * 10 + 5) + 'px';
+                    el.style.height = (Math.random() * 8 + 4) + 'px';
+                    el.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                    el.style.animationDuration = (Math.random() * 1.5 + 1) + 's';
+                    el.style.animationDelay = Math.random() * 0.3 + 's';
+                    confettiContainer.appendChild(el);
+                    setTimeout(() => el.remove(), 2000);
+                }
+            }
+
+            function getRandomPointInViewport() {
+                return {
+                    x: window.innerWidth * (0.2 + Math.random() * 0.6),
+                    y: window.innerHeight * (0.15 + Math.random() * 0.3),
+                };
+            }
+
+            // ──────────────────────────────────────
+            // MODAL
+            // ──────────────────────────────────────
+            function showModal(title, message, buttons = []) {
+                let html = `<h3>${title}</h3><p style="color:var(--text2);margin-bottom:8px;">${message}</p>`;
+                if (buttons.length > 0) {
+                    html += '<div class="modal-actions">';
+                    buttons.forEach(b => {
+                        html +=
+                            `<button class="btn btn-sm ${b.cls || 'btn-ghost'}" data-action="${b.action || ''}">${b.label}</button>`;
+                    });
+                    html += '</div>';
+                }
+                modalContent.innerHTML = html;
+                modalOverlay.style.display = 'flex';
+                // Bind actions
+                modalContent.querySelectorAll('[data-action]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const action = btn.dataset.action;
+                        const match = buttons.find(b => b.action === action);
+                        if (match && match.callback) match.callback();
+                        hideModal();
+                    });
+                });
+            }
+
+            function hideModal() {
+                modalOverlay.style.display = 'none';
+            }
+            modalOverlay.addEventListener('click', (e) => {
+                if (e.target === modalOverlay) hideModal();
+            });
+
+            // ──────────────────────────────────────
+            // HELPERS
+            // ──────────────────────────────────────
+            function formatDate(isoStr) {
+                const d = new Date(isoStr);
+                const now = new Date();
+                const diffDays = Math.floor((now - d) / (1000 * 60 * 60 * 24));
+                if (diffDays === 0) return 'Today';
+                if (diffDays === 1) return 'Yesterday';
+                return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            }
+
+            function formatDateShort(isoStr) {
+                const d = new Date(isoStr);
+                return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            }
+
+            function rippleEffect(e, el) {
+                const ripple = document.createElement('span');
+                ripple.className = 'ripple';
+                const rect = el.getBoundingClientRect();
+                const size = Math.max(rect.width, rect.height);
+                ripple.style.width = ripple.style.height = size + 'px';
+                ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+                ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+                el.style.position = el.style.position || 'relative';
+                el.style.overflow = 'hidden';
+                el.appendChild(ripple);
+                setTimeout(() => ripple.remove(), 700);
+            }
+
+            function calculateStreak(workoutsList) {
+                if (!workoutsList.length) return 0;
+                const dates = [...new Set(workoutsList.map(w => w.date.split('T')[0]))].sort().reverse();
+                let streak = 0;
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const checkDate = new Date(today);
+                for (let i = 0; i < dates.length; i++) {
+                    const dStr = checkDate.toISOString().split('T')[0];
+                    if (dates.includes(dStr)) {
+                        streak++;
+                        checkDate.setDate(checkDate.getDate() - 1);
+                    } else if (i === 0 && dStr === today.toISOString().split('T')[0]) {
+                        // Today not yet logged, check yesterday
+                        checkDate.setDate(checkDate.getDate() - 1);
+                        const yStr = checkDate.toISOString().split('T')[0];
+                        if (dates.includes(yStr)) {
+                            streak++;
+                            checkDate.setDate(checkDate.getDate() - 1);
+                        } else {
+                            break;
+                        }
+                    } else {
+                        break;
+                    }
+                }
+                return streak;
+            }
+
+            function checkPR(exercise, weight) {
+                const exerciseWorkouts = workouts.filter(w => w.exercise === exercise);
+                if (exerciseWorkouts.length === 0) return true;
+                const maxWeight = Math.max(...exerciseWorkouts.map(w => w.weight));
+                return weight > maxWeight;
+            }
+
+            // ──────────────────────────────────────
+            // REFRESH UI
+            // ──────────────────────────────────────
+            function refreshAllDropdowns() {
+                // Exercise select (Log panel)
+                const currentVal = exerciseSelect.value;
+                exerciseSelect.innerHTML = '<option value="">-- Select exercise --</option>';
+                exercises.forEach(ex => {
+                    exerciseSelect.innerHTML +=
+                        `<option value="${ex}" ${ex === currentVal ? 'selected' : ''}>${ex}</option>`;
+                });
+
+                // History filter
+                const histVal = historyFilter.value;
+                historyFilter.innerHTML = '<option value="all">📋 All Exercises</option>';
+                exercises.forEach(ex => {
+                    historyFilter.innerHTML +=
+                        `<option value="${ex}" ${ex === histVal ? 'selected' : ''}>${ex}</option>`;
+                });
+
+                // Progress exercise select
+                const progVal = progressExerciseSelect.value;
+                progressExerciseSelect.innerHTML = '<option value="">-- Choose exercise --</option>';
+                exercises.forEach(ex => {
+                    progressExerciseSelect.innerHTML +=
+                        `<option value="${ex}" ${ex === progVal ? 'selected' : ''}>${ex}</option>`;
+                });
+
+                // Exercise chips in settings
+                refreshExerciseChips();
+            }
+
+            function refreshExerciseChips() {
+                exerciseListChips.innerHTML = exercises.map(ex =>
+                    `<span style="background:var(--surface3);padding:6px 12px;border-radius:16px;font-size:0.8rem;display:inline-flex;align-items:center;gap:6px;border:1px solid #ffffff10;">
+              ${ex}
+              <button data-delete-exercise="${ex}" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:1rem;line-height:1;padding:0;">×</button>
+            </span>`
+                ).join('');
+                // Bind delete buttons
+                exerciseListChips.querySelectorAll('[data-delete-exercise]').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const exName = btn.dataset.deleteExercise;
+                        deleteSingleExercise(exName);
+                    });
+                });
+            }
+
+            function deleteSingleExercise(exName) {
+                showModal('Delete Exercise',
+                    `Remove "${exName}" from your exercise list? Workout history for this exercise will be preserved.`,
+                    [{
+                        label: 'Cancel',
+                        action: 'cancel',
+                        cls: 'btn-ghost'
+                    }, {
+                        label: 'Delete',
+                        action: 'confirm',
+                        cls: 'btn-danger',
+                        callback: () => {
+                            exercises = exercises.filter(e => e !== exName);
+                            saveExercises(exercises);
+                            refreshAllDropdowns();
+                            refreshAllViews();
+                        }
+                    }]);
+            }
+
+            function refreshHistoryPanel() {
+                const filterVal = historyFilter.value;
+                let filtered = workouts;
+                if (filterVal !== 'all') {
+                    filtered = workouts.filter(w => w.exercise === filterVal);
+                }
+                if (filtered.length === 0) {
+                    historyList.innerHTML = `
+                <div class="empty-state">
+                  <span class="empty-icon">📭</span>
+                  <p>No workouts logged${filterVal !== 'all' ? ' for this exercise' : ''} yet.</p>
+                </div>`;
+                } else {
+                    historyList.innerHTML = filtered.map((w, i) => `
+                <div class="workout-item" style="animation-delay:${i * 0.03}s;">
+                  <span class="workout-date">${formatDate(w.date)}</span>
+                  <span class="workout-exercise">${w.exercise}</span>
+                  <span class="workout-weight">${w.weight} kg</span>
+                  <span class="workout-reps">${w.reps} reps</span>
+                  <span class="workout-tags">
+                    ${w.focusedOnForm ? '<span class="tag tag-form">🎯 Form</span>' : ''}
+                    ${w.hurt ? '<span class="tag tag-hurt">⚠️ Hurt</span>' : ''}
+                  </span>
+                  ${w.notes ? `<span class="workout-notes">💬 ${w.notes}</span>` : ''}
+                  <button class="workout-delete" data-delete-id="${w.id}" title="Delete">🗑️</button>
+                </div>
+              `).join('');
+                    // Bind delete buttons
+                    historyList.querySelectorAll('[data-delete-id]').forEach(btn => {
+                        btn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            const wid = btn.dataset.deleteId;
+                            deleteWorkout(wid);
+                        });
+                    });
+                }
+            }
+
+            function deleteWorkout(wid) {
+                showModal('Delete Workout', 'Are you sure you want to delete this workout entry?', [
+                    { label: 'Cancel', action: 'cancel', cls: 'btn-ghost' },
+                    {
+                        label: 'Delete',
+                        action: 'confirm',
+                        cls: 'btn-danger',
+                        callback: () => {
+                            workouts = workouts.filter(w => w.id !== wid);
+                            saveWorkouts(workouts);
+                            refreshAllViews();
+                        }
+                    }
+                ]);
+            }
+
+            function refreshProgressPanel() {
+                const exName = progressExerciseSelect.value;
+                if (!exName) {
+                    if (progressChart) { progressChart.destroy();
+                        progressChart = null; }
+                    const ctx = progressChartCanvas.getContext('2d');
+                    ctx.clearRect(0, 0, progressChartCanvas.width, progressChartCanvas.height);
+                    $('#statMax').textContent = '-';
+                    $('#statAvg').textContent = '-';
+                    $('#statTotal').textContent = '-';
+                    $('#statTrend').textContent = '-';
+                    return;
+                }
+                const exerciseWorkouts = workouts
+                    .filter(w => w.exercise === exName)
+                    .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+                if (exerciseWorkouts.length === 0) {
+                    if (progressChart) { progressChart.destroy();
+                        progressChart = null; }
+                    const ctx = progressChartCanvas.getContext('2d');
+                    ctx.clearRect(0, 0, progressChartCanvas.width, progressChartCanvas.height);
+                    $('#statMax').textContent = '-';
+                    $('#statAvg').textContent = '-';
+                    $('#statTotal').textContent = '0';
+                    $('#statTrend').textContent = '-';
+                    return;
+                }
+
+                const labels = exerciseWorkouts.map(w => formatDateShort(w.date));
+                const weightData = exerciseWorkouts.map(w => w.weight);
+                const pointColors = exerciseWorkouts.map(w => {
+                    if (w.hurt) return '#ff3355';
+                    if (w.focusedOnForm) return '#00ff88';
+                    return '#00d4ff';
+                });
+                const pointBorders = exerciseWorkouts.map(w => {
+                    if (w.hurt) return '#ff3355';
+                    if (w.focusedOnForm) return '#00ff88';
+                    return '#00d4ff';
+                });
+
+                if (progressChart) progressChart.destroy();
+
+                const gradient = progressChartCanvas.getContext('2d').createLinearGradient(0, 0, 0, 280);
+                gradient.addColorStop(0, 'rgba(0,212,255,0.35)');
+                gradient.addColorStop(1, 'rgba(180,77,255,0.05)');
+
+                progressChart = new Chart(progressChartCanvas, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Weight (kg)',
+                            data: weightData,
+                            borderColor: '#00d4ff',
+                            backgroundColor: gradient,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: pointColors,
+                            pointBorderColor: pointBorders,
+                            pointBorderWidth: 2,
+                            pointRadius: 6,
+                            pointHoverRadius: 10,
+                            borderWidth: 2.5,
+                        }],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (ctx) => {
+                                        const w = exerciseWorkouts[ctx.dataIndex];
+                                        return `Weight: ${w.weight} kg | Reps: ${w.reps}${w.focusedOnForm ? ' | 🎯 Form' : ''}${w.hurt ? ' | ⚠️ Hurt' : ''}`;
+                                    },
+                                },
+                                backgroundColor: '#1a1a30',
+                                titleColor: '#fff',
+                                bodyColor: '#e0e0f0',
+                                borderColor: '#00d4ff',
+                                borderWidth: 1,
+                            },
+                        },
+                        scales: {
+                            x: {
+                                ticks: { color: '#707098', font: { size: 10 } },
+                                grid: { color: '#ffffff06' },
+                            },
+                            y: {
+                                ticks: { color: '#707098', font: { size: 10 } },
+                                grid: { color: '#ffffff08' },
+                                beginAtZero: false,
+                            },
+                        },
+                    },
+                });
+
+                // Stats
+                const maxWeight = Math.max(...weightData);
+                const avgWeight = Math.round((weightData.reduce((a, b) => a + b, 0) / weightData.length) * 10) /
+                    10;
+                const totalLogs = exerciseWorkouts.length;
+                const firstWeight = weightData[0];
+                const lastWeight = weightData[weightData.length - 1];
+                const trendVal = lastWeight - firstWeight;
+                const trendIcon = trendVal > 0 ? '📈' : trendVal < 0 ? '📉' : '➡️';
+                const trendStr = `${trendIcon} ${trendVal > 0 ? '+' : ''}${trendVal.toFixed(1)} kg`;
+
+                $('#statMax').textContent = maxWeight + ' kg';
+                $('#statAvg').textContent = avgWeight + ' kg';
+                $('#statTotal').textContent = totalLogs;
+                $('#statTrend').textContent = trendStr;
+
+                // Animate stats
+                ['statMax', 'statAvg', 'statTotal', 'statTrend'].forEach(id => {
+                    const el = $('#' + id);
+                    el.style.animation = 'none';
+                    el.offsetHeight;
+                    el.style.animation = 'iconPop 0.4s ease-out';
+                });
+            }
+
+            function refreshLastWorkout() {
+                if (workouts.length === 0) {
+                    lastWorkoutCard.style.display = 'none';
+                    return;
+                }
+                const last = workouts[0];
+                lastWorkoutCard.style.display = 'block';
+                lastWorkoutContent.innerHTML = `
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span style="font-weight:700;">${last.exercise}</span>
+                <span style="font-size:1.5rem;font-weight:900;color:var(--accent);">${last.weight} kg</span>
+                <span class="workout-reps">${last.reps} reps</span>
+                ${last.focusedOnForm ? '<span class="tag tag-form">🎯 Form</span>' : ''}
+                ${last.hurt ? '<span class="tag tag-hurt">⚠️ Hurt</span>' : ''}
+              </div>
+              <div style="font-size:0.75rem;color:var(--text3);margin-top:4px;">${formatDate(last.date)}${last.notes ? ' — ' + last.notes : ''}</div>
+            `;
+            }
+
+            function refreshStreak() {
+                const s = calculateStreak(workouts);
+                streakCount.textContent = s;
+            }
+
+            function refreshSettingsStats() {
+                statAllTime.textContent = workouts.length;
+                statExercises.textContent = exercises.length;
+            }
+
+            function refreshAllViews() {
+                refreshAllDropdowns();
+                refreshHistoryPanel();
+                refreshProgressPanel();
+                refreshLastWorkout();
+                refreshStreak();
+                refreshSettingsStats();
+            }
+
+            // ──────────────────────────────────────
+            // TAB SWITCHING
+            // ──────────────────────────────────────
+            function switchTab(tabName) {
+                currentTab = tabName;
+                $$('.tab-btn').forEach(b => b.classList.remove('active'));
+                $$('.panel').forEach(p => p.classList.remove('active'));
+                const btn = document.querySelector(`[data-tab="${tabName}"]`);
+                if (btn) btn.classList.add('active');
+                const panel = $(`#panel-${tabName}`);
+                if (panel) {
+                    panel.classList.add('active');
+                    panel.style.animation = 'none';
+                    panel.offsetHeight;
+                    panel.style.animation = 'panelIn 0.5s cubic-bezier(0.22, 0.61, 0.36, 1)';
+                }
+                if (tabName === 'progress') refreshProgressPanel();
+                if (tabName === 'history') refreshHistoryPanel();
+                if (tabName === 'settings') refreshSettingsStats();
+            }
+
+            $('#tabNav').addEventListener('click', (e) => {
+                const btn = e.target.closest('.tab-btn');
+                if (!btn) return;
+                rippleEffect(e, btn);
+                switchTab(btn.dataset.tab);
+            });
+
+            // ──────────────────────────────────────
+            // SAVE WORKOUT
+            // ──────────────────────────────────────
+            saveWorkoutBtn.addEventListener('click', (e) => {
+                rippleEffect(e, saveWorkoutBtn);
+                const exercise = exerciseSelect.value;
+                const weight = parseFloat(weightInput.value);
+                const reps = parseInt(repsInput.value);
+
+                if (!exercise) {
+                    showModal('Missing Info', 'Please select an exercise.', [
+                        { label: 'OK', action: 'ok', cls: 'btn-primary' }
+                    ]);
+                    shakeElement(exerciseSelect);
+                    return;
+                }
+                if (isNaN(weight) || weight < 0) {
+                    showModal('Invalid Weight', 'Please enter a valid weight.', [
+                        { label: 'OK', action: 'ok', cls: 'btn-primary' }
+                    ]);
+                    shakeElement(weightInput);
+                    return;
+                }
+                if (isNaN(reps) || reps < 0 || reps > 100) {
+                    showModal('Invalid Reps', 'Please enter valid reps (0-100).', [
+                        { label: 'OK', action: 'ok', cls: 'btn-primary' }
+                    ]);
+                    shakeElement(repsInput);
+                    return;
+                }
+
+                const isPR = checkPR(exercise, weight);
+
+                const workout = {
+                    id: generateId(),
+                    date: new Date().toISOString(),
+                    exercise: exercise,
+                    weight: weight,
+                    reps: reps,
+                    focusedOnForm: formTagOn,
+                    hurt: hurtTagOn,
+                    notes: notesInput.value.trim(),
+                };
+
+                workouts.unshift(workout);
+                saveWorkouts(workouts);
+                refreshAllViews();
+
+                // Reset form
+                weightInput.value = '';
+                repsInput.value = '';
+                notesInput.value = '';
+                formTagOn = false;
+                hurtTagOn = false;
+                updateToggleButtons();
+
+                // Animation & confetti
+                const point = getRandomPointInViewport();
+                spawnConfetti(point.x, point.y, isPR ? 100 : 40);
+
+                if (isPR) {
+                    setTimeout(() => {
+                        showModal('🏆 New PR!',
+                            `You hit a new personal record of <strong>${weight} kg</strong> on <strong>${exercise}</strong>! Keep pushing!`,
+                            [{ label: 'Awesome! 🎉', action: 'ok', cls: 'btn-primary' }]);
+                    }, 600);
+                }
+
+                // Haptic-like feedback via brief vibration pattern (visual pulse)
+                saveWorkoutBtn.style.transform = 'scale(0.92)';
+                setTimeout(() => { saveWorkoutBtn.style.transform = 'scale(1.03)'; }, 150);
+                setTimeout(() => { saveWorkoutBtn.style.transform = 'scale(1)'; }, 300);
+            });
+
+            function shakeElement(el) {
+                el.style.animation = 'none';
+                el.offsetHeight;
+                el.style.animation = 'iconShake 0.5s ease-out';
+                el.style.borderColor = '#ff3355';
+                el.style.boxShadow = '0 0 15px #ff335540';
+                setTimeout(() => {
+                    el.style.borderColor = '';
+                    el.style.boxShadow = '';
+                }, 1500);
+                el.focus();
+            }
+
+            // ──────────────────────────────────────
+            // TOGGLE BUTTONS
+            // ──────────────────────────────────────
+            function updateToggleButtons() {
+                toggleForm.classList.toggle('form-on', formTagOn);
+                toggleHurt.classList.toggle('hurt-on', hurtTagOn);
+            }
+
+            toggleForm.addEventListener('click', (e) => {
+                rippleEffect(e, toggleForm);
+                formTagOn = !formTagOn;
+                if (formTagOn && hurtTagOn) hurtTagOn = false; // Mutually exclusive
+                updateToggleButtons();
+            });
+
+            toggleHurt.addEventListener('click', (e) => {
+                rippleEffect(e, toggleHurt);
+                hurtTagOn = !hurtTagOn;
+                if (hurtTagOn && formTagOn) formTagOn = false;
+                updateToggleButtons();
+            });
+
+            // ──────────────────────────────────────
+            // HISTORY FILTER
+            // ──────────────────────────────────────
+            historyFilter.addEventListener('change', () => {
+                refreshHistoryPanel();
+            });
+
+            // ──────────────────────────────────────
+            // PROGRESS EXERCISE SELECT
+            // ──────────────────────────────────────
+            progressExerciseSelect.addEventListener('change', () => {
+                refreshProgressPanel();
+            });
+
+            // ──────────────────────────────────────
+            // ADD EXERCISE
+            // ──────────────────────────────────────
+            addExerciseBtn.addEventListener('click', (e) => {
+                rippleEffect(e, addExerciseBtn);
+                const name = newExerciseInput.value.trim();
+                if (!name) {
+                    shakeElement(newExerciseInput);
+                    return;
+                }
+                if (exercises.includes(name)) {
+                    showModal('Duplicate', `"${name}" already exists in your exercise list.`, [
+                        { label: 'OK', action: 'ok', cls: 'btn-primary' }
+                    ]);
+                    return;
+                }
+                exercises.push(name);
+                saveExercises(exercises);
+                newExerciseInput.value = '';
+                refreshAllViews();
+                // Small confetti
+                const point = getRandomPointInViewport();
+                spawnConfetti(point.x, point.y, 25);
+            });
+
+            newExerciseInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') addExerciseBtn.click();
+            });
+
+            // ──────────────────────────────────────
+            // REMOVE ALL EXERCISES
+            // ──────────────────────────────────────
+            removeAllExercisesBtn.addEventListener('click', (e) => {
+                rippleEffect(e, removeAllExercisesBtn);
+                showModal('Remove All Exercises',
+                    'This will clear your entire exercise list. Your workout history will be preserved but exercises will need to be re-added. Continue?',
+                    [
+                        { label: 'Cancel', action: 'cancel', cls: 'btn-ghost' },
+                        {
+                            label: 'Remove All',
+                            action: 'confirm',
+                            cls: 'btn-danger',
+                            callback: () => {
+                                exercises = [];
+                                saveExercises(exercises);
+                                refreshAllViews();
+                            }
+                        },
+                    ]);
+            });
+
+            // ──────────────────────────────────────
+            // EXPORT JSON
+            // ──────────────────────────────────────
+            exportJSONBtn.addEventListener('click', (e) => {
+                rippleEffect(e, exportJSONBtn);
+                const data = {
+                    app: 'WLift',
+                    version: '1.0',
+                    exportedAt: new Date().toISOString(),
+                    exercises: exercises,
+                    workouts: workouts,
+                };
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                downloadBlob(blob, `wlift-backup-${new Date().toISOString().split('T')[0]}.json`);
+                const point = getRandomPointInViewport();
+                spawnConfetti(point.x, point.y, 20);
+            });
+
+            // ──────────────────────────────────────
+            // EXPORT CSV
+            // ──────────────────────────────────────
+            exportCSVBtn.addEventListener('click', (e) => {
+                rippleEffect(e, exportCSVBtn);
+                const headers = ['Date', 'Exercise', 'Weight (kg)', 'Reps', 'Focused on Form', 'Hurt',
+                'Notes'];
+                const rows = workouts.map(w => [
+                    w.date,
+                    `"${w.exercise.replace(/"/g, '""')}"`,
+                    w.weight,
+                    w.reps,
+                    w.focusedOnForm ? 'Yes' : 'No',
+                    w.hurt ? 'Yes' : 'No',
+                    `"${(w.notes || '').replace(/"/g, '""')}"`,
+                ]);
+                const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                downloadBlob(blob, `wlift-export-${new Date().toISOString().split('T')[0]}.csv`);
+            });
+
+            // ──────────────────────────────────────
+            // EXPORT PDF
+            // ──────────────────────────────────────
+            exportPDFBtn.addEventListener('click', async (e) => {
+                rippleEffect(e, exportPDFBtn);
+                // Build a clean printable version
+                const printDiv = document.createElement('div');
+                printDiv.style.cssText =
+                    'padding:20px;background:#fff;color:#000;font-family:sans-serif;max-width:700px;';
+                printDiv.innerHTML = `
+              <h1 style="color:#111;margin-bottom:4px;">🏋️ WLift - Workout Report</h1>
+              <p style="color:#666;margin-bottom:16px;">Exported: ${new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+              <h2 style="color:#333;border-bottom:2px solid #00d4ff;padding-bottom:4px;">Exercises (${exercises.length})</h2>
+              <p>${exercises.join(', ') || 'None'}</p>
+              <h2 style="color:#333;border-bottom:2px solid #b44dff;padding-bottom:4px;">Workouts (${workouts.length})</h2>
+              <table style="width:100%;border-collapse:collapse;margin-top:8px;">
+                <thead><tr style="background:#f0f0f0;">
+                  <th style="padding:8px;text-align:left;border:1px solid #ddd;">Date</th>
+                  <th style="padding:8px;text-align:left;border:1px solid #ddd;">Exercise</th>
+                  <th style="padding:8px;text-align:right;border:1px solid #ddd;">Weight</th>
+                  <th style="padding:8px;text-align:right;border:1px solid #ddd;">Reps</th>
+                  <th style="padding:8px;text-align:center;border:1px solid #ddd;">Tags</th>
+                </tr></thead>
+                <tbody>
+                  ${workouts.map(w => `
+                    <tr>
+                      <td style="padding:6px 8px;border:1px solid #ddd;">${formatDate(w.date)}</td>
+                      <td style="padding:6px 8px;border:1px solid #ddd;">${w.exercise}</td>
+                      <td style="padding:6px 8px;border:1px solid #ddd;text-align:right;">${w.weight} kg</td>
+                      <td style="padding:6px 8px;border:1px solid #ddd;text-align:right;">${w.reps}</td>
+                      <td style="padding:6px 8px;border:1px solid #ddd;text-align:center;">${w.focusedOnForm ? '🎯 Form ' : ''}${w.hurt ? '⚠️ Hurt' : ''}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+              ${workouts.length === 0 ? '<p style="color:#999;">No workouts logged.</p>' : ''}
+            `;
+                document.body.appendChild(printDiv);
+                try {
+                    await html2pdf().set({
+                        margin: [8, 8, 8, 8],
+                        filename: `wlift-report-${new Date().toISOString().split('T')[0]}.pdf`,
+                        image: { type: 'jpeg', quality: 0.95 },
+                        html2canvas: { scale: 2, useCORS: true },
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                    }).from(printDiv).save();
+                } catch (err) {
+                    // Fallback to print
+                    window.print();
+                }
+                setTimeout(() => printDiv.remove(), 500);
+            });
+
+            // ──────────────────────────────────────
+            // IMPORT JSON
+            // ──────────────────────────────────────
+            importJSONBtn.addEventListener('click', (e) => {
+                rippleEffect(e, importJSONBtn);
+                importFileInput.click();
+            });
+            importFileInput.addEventListener('change', () => {
+                const file = importFileInput.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const data = JSON.parse(reader.result);
+                        if (!data.exercises || !data.workouts) {
+                            throw new Error('Invalid WLift backup file.');
+                        }
+                        showModal('Import Data',
+                            `Found ${data.exercises.length} exercises and ${data.workouts.length} workouts. Replace current data?`,
+                            [
+                                { label: 'Cancel', action: 'cancel', cls: 'btn-ghost' },
+                                {
+                                    label: 'Merge',
+                                    action: 'merge',
+                                    cls: 'btn-outline',
+                                    callback: () => {
+                                        exercises = [...new Set([...exercises, ...data
+                                            .exercises])];
+                                        const existingIds = new Set(workouts.map(w => w
+                                            .id));
+                                        const newWorkouts = data.workouts.filter(w => !
+                                            existingIds.has(w.id));
+                                        workouts = [...newWorkouts, ...workouts].sort((a,
+                                            b) => new Date(b.date) - new Date(a.date));
+                                        saveExercises(exercises);
+                                        saveWorkouts(workouts);
+                                        refreshAllViews();
+                                        const point = getRandomPointInViewport();
+                                        spawnConfetti(point.x, point.y, 30);
+                                    }
+                                },
+                                {
+                                    label: 'Replace',
+                                    action: 'replace',
+                                    cls: 'btn-danger',
+                                    callback: () => {
+                                        exercises = data.exercises;
+                                        workouts = data.workouts;
+                                        saveExercises(exercises);
+                                        saveWorkouts(workouts);
+                                        refreshAllViews();
+                                        const point = getRandomPointInViewport();
+                                        spawnConfetti(point.x, point.y, 40);
+                                    }
+                                },
+                            ]);
+                    } catch (err) {
+                        showModal('Import Error', 'The file is not a valid WLift backup.', [
+                            { label: 'OK', action: 'ok', cls: 'btn-primary' }
+                        ]);
+                    }
+                };
+                reader.readAsText(file);
+                importFileInput.value = '';
+            });
+
+            // ──────────────────────────────────────
+            // EXPORT FILTERED VIEW
+            // ──────────────────────────────────────
+            exportFilteredBtn.addEventListener('click', (e) => {
+                rippleEffect(e, exportFilteredBtn);
+                const filterVal = historyFilter.value;
+                let filtered = workouts;
+                if (filterVal !== 'all') filtered = workouts.filter(w => w.exercise === filterVal);
+                const data = {
+                    app: 'WLift',
+                    filter: filterVal === 'all' ? 'All Exercises' : filterVal,
+                    exportedAt: new Date().toISOString(),
+                    count: filtered.length,
+                    workouts: filtered,
+                };
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const label = filterVal === 'all' ? 'all-exercises' : filterVal.replace(/\s+/g, '-')
+                    .toLowerCase();
+                downloadBlob(blob, `wlift-filtered-${label}-${new Date().toISOString().split('T')[0]}.json`);
+            });
+
+            // ──────────────────────────────────────
+            // CLEAR ALL DATA
+            // ──────────────────────────────────────
+            clearAllDataBtn.addEventListener('click', (e) => {
+                rippleEffect(e, clearAllDataBtn);
+                showModal('⚠️ Clear All Data',
+                    'This will permanently delete ALL exercises and workout history. This cannot be undone. Are you absolutely sure?',
+                    [
+                        { label: 'Cancel', action: 'cancel', cls: 'btn-ghost' },
+                        {
+                            label: 'Clear Everything',
+                            action: 'confirm',
+                            cls: 'btn-danger',
+                            callback: () => {
+                                exercises = [];
+                                workouts = [];
+                                saveExercises(exercises);
+                                saveWorkouts(workouts);
+                                refreshAllViews();
+                                if (progressChart) { progressChart.destroy();
+                                    progressChart = null; }
+                                const ctx = progressChartCanvas.getContext('2d');
+                                ctx.clearRect(0, 0, progressChartCanvas.width,
+                                    progressChartCanvas.height);
+                                $('#statMax').textContent = '-';
+                                $('#statAvg').textContent = '-';
+                                $('#statTotal').textContent = '-';
+                                $('#statTrend').textContent = '-';
+                            }
+                        },
+                    ]);
+            });
+
+            // ──────────────────────────────────────
+            // UTILITY: DOWNLOAD BLOB
+            // ──────────────────────────────────────
+            function downloadBlob(blob, filename) {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+
+            // ──────────────────────────────────────
+            // KEYBOARD SHORTCUTS
+            // ──────────────────────────────────────
+            document.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target
+                    .tagName === 'SELECT') return;
+                switch (e.key.toLowerCase()) {
+                    case '1':
+                        switchTab('log');
+                        break;
+                    case '2':
+                        switchTab('history');
+                        break;
+                    case '3':
+                        switchTab('progress');
+                        break;
+                    case '4':
+                        switchTab('settings');
+                        break;
+                    case 'l':
+                        if (e.ctrlKey || e.metaKey) {
+                            e.preventDefault();
+                            switchTab('log');
+                            exerciseSelect.focus();
+                        }
+                        break;
+                }
+            });
+
+            // ──────────────────────────────────────
+            // INIT
+            // ──────────────────────────────────────
+            function init() {
+                refreshAllViews();
+                updateToggleButtons();
+                switchTab('log');
+                // Set default tab button active
+                document.querySelector('[data-tab="log"]').classList.add('active');
+            }
+
+            init();
+
+            console.log('🏋️ WLift initialized!');
+            console.log('   💾 Data saved in your browser localStorage');
+            console.log('   📱 Mobile-first design');
+            console.log('   ⌨️  Keyboard shortcuts: 1-4 for tabs, Ctrl+L for Log');
+            console.log('   🎯 Track your first set, stay strong!');
+        })();
+    </script>
+</body>
+</html>
